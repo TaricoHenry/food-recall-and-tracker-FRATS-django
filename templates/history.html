@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="intro">Every change, with who made it and when. Nobody can edit or delete this history.</p>
+<form class="filters"><input type="search" name="q" value="{{ q }}" placeholder="Record, user or text" aria-label="Search">
+<select name="action" aria-label="Action"><option value="">Every action</option>{% for a in actions %}<option value="{{ a }}" {% if request.GET.action == a %}selected{% endif %}>{{ a|capfirst }}</option>{% endfor %}</select>
+<select name="location" aria-label="Location"><option value="">Every location</option>{% for l in locations %}<option value="{{ l.pk }}" {% if request.GET.location == l.pk|stringformat:"d" %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+<select name="user" aria-label="User"><option value="">Every user</option>{% for u in users %}<option value="{{ u.pk }}" {% if request.GET.user == u.pk|stringformat:"d" %}selected{% endif %}>{{ u }}</option>{% endfor %}</select>
+<label>From <input type="date" name="from" value="{{ request.GET.from }}"></label><button class="button quiet">Filter</button></form>
+<div class="card scroll"><table><thead><tr><th>When</th><th>User</th><th>Action</th><th>Record</th><th>What changed</th><th>Location</th></tr></thead><tbody>
+{% for e in page %}<tr><td class="nowrap">{{ e.at }}</td><td>{{ e.username|default:"Not logged in" }}</td><td>{{ e.action_label }}</td><td>{{ e.object_label }}</td>
+<td class="wrap">{% for name, old, new, pair in e.lines %}<div><span class="dim">{{ name }}:</span> {% if pair %}<del>{{ old|default_if_none:"empty"|default:"empty" }}</del> → {% endif %}{{ new|default_if_none:"empty"|default:"empty" }}</div>{% endfor %}{% if e.detail %}<div>{{ e.detail }}</div>{% endif %}</td><td>{{ e.location|default_if_none:"" }}</td></tr>
+{% empty %}<tr><td colspan="6" class="empty">No matching history.</td></tr>{% endfor %}</tbody></table></div>{% include "parts/pager.html" %}
+{% endblock %}

@@ -1,0 +1,62 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false}'>
+  <title>{{ title }} · FDIRT</title>
+  <link rel="icon" href="{% static 'icon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'app.css' %}">
+  <script src="{% static 'htmx.min.js' %}" defer></script>
+  <script src="{% static 'app.js' %}" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<input type="checkbox" id="menu" class="menu-toggle" aria-label="Show menu">
+<aside class="side">
+  <a class="brand" href="{% url 'dashboard' %}"><img src="{% static 'icon.svg' %}" alt="" width="28" height="28"><span>FDIRT<small>Inventory and recalls</small></span></a>
+  <nav aria-label="Main">
+    <a href="{% url 'dashboard' %}" {% if url_name == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
+    <h2>Stock</h2>
+    <a href="{% url 'stock' %}" {% if url_name == 'stock' %}aria-current="page"{% endif %}>Warehouse stock</a>
+    <a href="{% url 'batches' %}" {% if section == 'batches' or section == 'batch' %}aria-current="page"{% endif %}>Batches</a>
+    {% can 'stock.receive' as ok %}{% if ok %}<a href="{% url 'receipt_new' %}" {% if section == 'receipt' %}aria-current="page"{% endif %}>New receipt</a>{% endif %}
+    <a href="{% url 'transfers' %}" {% if section == 'transfers' or section == 'transfer' %}aria-current="page"{% endif %}>Transfers{% if alerts.transfers %} <b class="count" title="Waiting for you">{{ alerts.transfers }}<span class="sr"> waiting for you</span></b>{% endif %}</a>
+    <a href="{% url 'adjustments' %}" {% if section == 'adjustments' or section == 'adjustment' %}aria-current="page"{% endif %}>Adjustments{% if alerts.adjustments %} <b class="count" title="Waiting for you">{{ alerts.adjustments }}<span class="sr"> waiting for you</span></b>{% endif %}</a>
+    <a href="{% url 'restrictions' %}" {% if section == 'restrictions' or section == 'restriction' %}aria-current="page"{% endif %}>Withheld stock{% if alerts.restrictions %} <b class="count" title="Waiting for you">{{ alerts.restrictions }}<span class="sr"> waiting for you</span></b>{% endif %}</a>
+    <h2>Orders</h2>
+    <a href="{% url 'orders' %}" {% if section == 'orders' or section == 'order' %}aria-current="page"{% endif %}>Orders</a>
+    <a href="{% url 'dispatches' %}" {% if section == 'dispatches' or section == 'dispatch' %}aria-current="page"{% endif %}>Dispatches</a>
+    <a href="{% url 'customer_list' %}" {% if section == 'customer' %}aria-current="page"{% endif %}>Customers</a>
+    <h2>Recalls</h2>
+    {% can 'recalls.flag' as ok %}{% if ok %}<a href="{% url 'batches' %}?next=flag" {% if section == 'flag' %}aria-current="page"{% endif %}>Flag a batch</a>{% endif %}
+    <a href="{% url 'recalls' %}" {% if section == 'recalls' or section == 'recall' and url_name != 'recall_reports' %}aria-current="page"{% endif %}>Recall cases{% if alerts.recalls %} <b class="count" title="Waiting for you">{{ alerts.recalls }}<span class="sr"> waiting for you</span></b>{% endif %}</a>
+    {% can 'trace.view' as ok %}{% if ok %}<a href="{% url 'batches' %}?next=trace">Trace a batch</a>{% endif %}
+    {% can 'reports.view' as ok %}{% if ok %}<a href="{% url 'recall_reports' %}" {% if url_name == 'recall_reports' or section == 'report' and url_name != 'report_table' %}aria-current="page"{% endif %}>Recall reports</a>
+    <h2>Records</h2>
+    <a href="{% url 'reports' %}" {% if url_name == 'reports' or url_name == 'report_table' %}aria-current="page"{% endif %}>Reports</a>{% else %}
+    <h2>Records</h2>{% endif %}
+    <a href="{% url 'product_list' %}" {% if section == 'product' %}aria-current="page"{% endif %}>Products</a>
+    <a href="{% url 'supplier_list' %}" {% if section == 'supplier' %}aria-current="page"{% endif %}>Suppliers</a>
+    <a href="{% url 'location_list' %}" {% if section == 'location' %}aria-current="page"{% endif %}>Locations</a>
+    {% can 'audit.view' as ok %}{% if ok %}<a href="{% url 'history' %}" {% if url_name == 'history' %}aria-current="page"{% endif %}>System history</a>{% endif %}
+    {% can 'archive.view' as ok %}{% if ok %}<a href="{% url 'archive' %}" {% if url_name == 'archive' %}aria-current="page"{% endif %}>Archive</a>{% endif %}
+    {% can 'users.grant' as ok %}{% if ok %}<a href="{% url 'users' %}" {% if section == 'users' or section == 'user' %}aria-current="page"{% endif %}>Users</a>{% endif %}
+  </nav>
+</aside>
+<div class="page">
+  <header class="top">
+    <label for="menu" class="menu-button">Menu</label>
+    <form action="{% url 'batches' %}" class="find" role="search"><input type="search" name="q" placeholder="Find a batch: code, product or supplier" aria-label="Find a batch"></form>
+    <div class="me"><span><b>{{ request.user.full_name|default:request.user.username }}</b><small>{{ request.user.get_role_display }}</small></span>
+      <a href="{% url 'password_change' %}">Password</a>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link">Log out</button></form></div>
+  </header>
+  <main id="main">
+    <div id="messages" aria-live="polite">{% for m in messages %}<p class="note {{ m.tags }}">{{ m }}</p>{% endfor %}</div>
+    {% block heading %}<div class="heading"><div>{% block crumb %}{% endblock %}<h1>{{ title }}</h1></div><div class="actions">{% block actions %}{% endblock %}</div></div>{% endblock %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

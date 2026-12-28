@@ -1,0 +1,82 @@
+name: fdirt-django
+services:
+  db:
+    image: mariadb:11.8
+    restart: unless-stopped
+    command: --character-set-server=utf8mb4 --max-connections=200
+    environment:
+      MARIADB_DATABASE: fdirt
+      MARIADB_USER: fdirt
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Run ./setup.sh first}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Run ./setup.sh first}
+    volumes:
+      - db:/var/lib/mysql
+      - ./ops/db-init.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
+    ports: ["127.0.0.1:${FDIRT_DB_PORT:-3311}:3306"]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  web:
+    build: .
+    image: fdirt-django-web
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+    environment: &env
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Run ./setup.sh first}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-0}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      FDIRT_TLS: ${FDIRT_TLS:-0}
+      DB_HOST: db
+      DB_NAME: fdirt
+      DB_USER: fdirt
+      DB_PASSWORD: ${DB_PASSWORD}
+    ports: ["127.0.0.1:${FDIRT_PORT:-8001}:8000"]
+  # Tests run against their own throwaway database: docker compose run --rm test
+  test:
+    image: fdirt-django-web
+    profiles: [test]
+    depends_on:
+      db: {condition: service_healthy}
+    environment: *env
+    volumes: [".:/app"]
+    command: pytest -q
+  # A second copy of the app on a throwaway database, never the real one.
+  scratch:
+    image: fdirt-django-web
+    profiles: [scratch]
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      <<: *env
+      DB_NAME: test_fdirt
+      DJANGO_ALLOWED_HOSTS: scratch
+      LOAD_BATCHES: ${LOAD_BATCHES:-}
+    command: sh ops/scratch.sh
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen(u.Request('http://localhost:8000/login/', headers={'Host': 'scratch'}))"]
+      interval: 3s
+      retries: 100
+  browser:
+    image: mcr.microsoft.com/playwright/python:v1.55.0-noble
+    profiles: [scratch]
+    depends_on:
+      scratch: {condition: service_healthy}
+    environment:
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+    working_dir: /app
+    volumes: [".:/app"]
+    command: sh -c "pip install -q --root-user-action=ignore playwright==1.55.0 && python tests/e2e/journey.py"
+  load:
+    image: fdirt-django-web
+    profiles: [scratch]
+    depends_on:
+      scratch: {condition: service_healthy}
+    environment:
+      <<: *env
+      LOAD_BATCHES: ${LOAD_BATCHES:-}
+    volumes: [".:/app"]
+volumes:
+  db:

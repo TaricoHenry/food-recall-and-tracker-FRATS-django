@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block actions %}{% can 'reports.recall' as make %}{% can 'archive.delete' as remove %}
+<a class="button{% if not report.confirmed_at %} quiet{% endif %}" data-export href="{% url 'report_pdf' report.pk %}">Export PDF</a>
+{% if not report.archived_at %}{% if make and not report.confirmed_at and not changed %}<form method="post" action="{% url 'report_confirm' report.pk %}">{% csrf_token %}{% token %}<button class="button">Confirm report</button></form>{% endif %}
+{% if make and changed %}<form method="post" action="{% url 'report_generate' report.batch_id %}">{% csrf_token %}{% token %}<button class="button">Generate again</button></form>{% endif %}
+{% if remove %}<a class="button quiet danger-text" href="{% url 'report_archive' report.pk %}">Delete</a>{% endif %}{% endif %}{% endblock %}
+{% block content %}<div class="report">
+{% if report.archived_at %}<p class="note warning">Deleted by {{ report.archived_by }} on {{ report.archived_at }}: {{ report.archive_reason }}. Kept as evidence.</p>{% endif %}
+{% if report.missing %}<div class="note error"><p><b>This report is incomplete.</b> Missing or inconsistent:</p>{% for m in report.missing %}<p>{{ m }}</p>{% endfor %}</div>{% endif %}
+{% if changed %}<p class="note warning">The records have changed since this report was generated ({{ changed|join:", " }}). It can't be confirmed. Generate it again.</p>
+{% elif not report.confirmed_at and not report.archived_at %}<p class="note info">Review this report. It matches the current records. Confirm it when you are satisfied.</p>{% endif %}
+<section class="card"><dl class="facts"><div><dt>Status</dt><dd>{% badge report.status_label %} {% badge report.completeness %}</dd></div><div><dt>Generated</dt><dd>{{ report.generated_at }} by {{ report.generated_by }}</dd></div>{% if report.confirmed_at %}<div><dt>Confirmed</dt><dd>{{ report.confirmed_at }} by {{ report.confirmed_by }}</dd></div>{% endif %}<div><dt>Search criteria</dt><dd>{% for k, v in report.criteria.items %}{{ k }}: {{ v }}{% if not forloop.last %}; {% endif %}{% endfor %}</dd></div></dl></section>
+{% include "recalls/_content.html" with incomplete=report.missing %}
+<section class="card" id="notes"><h2>Investigation notes</h2>{% for n in content.notes %}<p><b>{{ n.by }}</b> <span class="dim">{{ n.at }}</span><br>{{ n.text|linebreaksbr }}</p>{% empty %}<p class="empty">No notes in this report.</p>{% endfor %}
+{% can 'trace.view' as trace %}{% if trace and not report.confirmed_at and not report.archived_at %}<p><a href="{% url 'batch_trace' report.batch_id %}#notes">Add a note on the trace page</a>. Notes are included when you confirm the report.</p>{% endif %}</section></div>{% endblock %}

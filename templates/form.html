@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="narrow">
+{% if batch %}<div class="card">{% include "parts/batch_line.html" %}</div>{% endif %}
+<form method="post" class="card" novalidate>{% csrf_token %}{% token %}
+  {% if intro %}<p class="intro">{{ intro }}</p>{% endif %}
+  {% if form.non_field_errors %}<div class="note error" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+  {% if existing %}<p class="note warning">Existing record: <a href="{{ existing.get_absolute_url }}">{{ existing }}</a></p>{% endif %}
+  {% block fields %}{% for field in form %}{% include "parts/field.html" %}{% endfor %}{% endblock %}
+  <div class="buttons"><button class="button{% if danger %} danger{% endif %}">{{ submit|default:"Save" }}</button>{% if back %}<a href="{{ back }}">Go back</a>{% endif %}</div>
+</form></div>
+{% endblock %}

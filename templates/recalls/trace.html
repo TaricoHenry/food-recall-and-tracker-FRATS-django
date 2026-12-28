@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block actions %}{% can 'reports.recall' as ok %}{% if ok %}<form method="post" action="{% url 'report_generate' batch.pk %}">{% csrf_token %}{% token %}<button class="button">Generate recall report</button></form>{% endif %}<a class="button quiet" href="{{ batch.get_absolute_url }}">Open the batch</a>{% endblock %}
+{% block content %}
+{% if missing %}<div class="note error"><p><b>This trace is incomplete.</b> Don't treat it as proof of which customers are affected.</p>{% for m in missing %}<p>{{ m }}</p>{% endfor %}</div>{% endif %}
+{% include "recalls/_content.html" with incomplete=missing %}
+<section class="card" id="notes"><h2>Investigation notes</h2>{% can 'archive.delete' as remove %}{% for n in notes %}<p><b>{{ n.written_by }}</b> <span class="dim">{{ n.written_at }}</span>{% if remove %} <a href="{% url 'note_archive' n.pk %}">Delete</a>{% endif %}<br>{{ n.text|linebreaksbr }}</p>{% empty %}<p class="empty">No notes yet.</p>{% endfor %}
+<form method="post" action="{% url 'note_add' batch.pk %}">{% csrf_token %}{% token %}{% include "parts/field.html" with field=note_form.text %}<button class="button quiet">Save note</button></form></section>{% endblock %}

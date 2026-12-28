@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block actions %}{% can 'users.manage' as ok %}{% if ok %}<a class="button" href="{% url 'user_new' %}">New user</a>{% endif %}{% endblock %}
+{% block content %}<form class="filters"><input type="search" name="q" value="{{ q }}" placeholder="Name or user name" aria-label="Search"><button class="button quiet">Search</button></form>
+<div class="card scroll"><table><thead><tr><th>User name</th><th>Name</th><th>Role</th><th>Locations</th><th>Status</th></tr></thead><tbody>
+{% for u in page %}<tr><td><a href="{{ u.get_absolute_url }}">{{ u.username }}</a></td><td>{{ u.full_name }}</td><td>{{ u.get_role_display }}</td><td>{{ u.locations.all|join:", "|default:"Every location" }}</td><td>{% if u.is_locked %}{% badge "Locked" %}{% elif u.is_active %}{% badge "Active" %}{% else %}{% badge "Inactive" %}{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% include "parts/pager.html" %}{% endblock %}

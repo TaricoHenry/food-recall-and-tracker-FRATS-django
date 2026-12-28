@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}<form method="post" class="card narrow" novalidate>{% csrf_token %}{% token %}
+{% if form.non_field_errors %}<div class="note error" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+<div class="grid">{% include "parts/field.html" with field=form.customer %}{% include "parts/field.html" with field=form.location %}{% include "parts/field.html" with field=form.requested_date %}{% include "parts/field.html" with field=form.notes %}</div>
+<h2>Products</h2><div id="lines">{% for product_id, quantity in form.rows %}{% include "orders/_line.html" %}{% endfor %}</div>
+<button type="button" class="button quiet" hx-get="{% url 'order_line_row' %}" hx-target="#lines" hx-swap="beforeend">Add a product</button>
+<p class="help">A draft reserves nothing. Confirming reserves what is available and shows any shortfall as unallocated.</p>
+<div class="buttons"><button class="button" name="then" value="confirm">Confirm order</button><button class="button quiet" name="then" value="draft">Save draft</button><a href="{{ back }}">Go back</a></div></form>{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block actions %}{% can 'recalls.flag' as ok %}{% if ok %}<a class="button danger" href="{% url 'batches' %}?next=flag">Flag a batch</a>{% endif %}{% endblock %}
+{% block content %}
+{% if waiting %}<section class="card"><h2>Waiting for someone</h2><ul class="todo">{% for n, label, url, tone in waiting %}<li><a href="{{ url }}"><b class="{{ tone }}">{{ n }}</b> {{ label }}</a></li>{% endfor %}</ul></section>
+{% else %}<p class="note success">Nothing is waiting. No open issues, discrepancies or approvals.</p>{% endif %}
+<div class="figures">{% for label, n, url in figures %}<a href="{{ url }}"><b>{{ n|intcomma }}</b>{{ label }}</a>{% endfor %}</div>
+{% if cases %}<section class="card"><h2>Suspected issues</h2><div class="scroll"><table><thead><tr><th>Case</th><th>Batch</th><th>Product</th><th>Found at</th><th>Status</th></tr></thead><tbody>{% for c in cases %}<tr><td><a href="{{ c.get_absolute_url }}">{{ c.code }}</a></td><td>{{ c.batch }}</td><td>{{ c.batch.product.name }}</td><td>{{ c.location }}</td><td>{% badge c.get_status_display %}</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+<div class="two">
+<section class="card"><h2>Orders to reallocate</h2>{% if reallocate %}<table><thead><tr><th>Order</th><th>Customer</th><th>Wanted</th></tr></thead><tbody>{% for o in reallocate %}<tr><td><a href="{{ o.get_absolute_url }}">{{ o.code }}</a></td><td>{{ o.customer.name }}</td><td class="nowrap">{{ o.requested_date }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty">Every reserved batch can still be sent.</p>{% endif %}</section>
+<section class="card"><h2>Expired or expiring within 30 days</h2>{% if soon %}<table><thead><tr><th>Batch</th><th>Location</th><th class="n">On hand</th><th>Expiry</th></tr></thead><tbody>{% for b in soon %}<tr><td><a href="{{ b.batch.get_absolute_url }}">{{ b.batch.code }}</a> {{ b.batch.product.name }}</td><td>{{ b.location }}</td><td class="n">{{ b.on_hand|qty }}</td><td class="nowrap">{{ b.batch.expiry_date }}{% if b.batch.expiry_date < today %} {% badge "Expired" %}{% endif %}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty">Nothing expires in the next 30 days.</p>{% endif %}</section>
+</div>
+{% endblock %}

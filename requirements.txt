@@ -1,0 +1,6 @@
+Django>=5.2.20,<5.3
+mysqlclient>=2.2.4,<3
+gunicorn>=23,<27
+whitenoise>=6.8,<7
+weasyprint>=63,<70
+openpyxl>=3.1.5,<4

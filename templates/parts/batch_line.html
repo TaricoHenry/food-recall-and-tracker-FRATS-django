@@ -1,0 +1,1 @@
+<div class="facts"><div><dt>Batch</dt><dd><a href="{{ batch.get_absolute_url }}">{{ batch.code }}</a></dd></div><div><dt>Supplier batch code</dt><dd class="mono">{{ batch.supplier_code }}</dd></div><div><dt>Product</dt><dd>{{ batch.product }}</dd></div><div><dt>Supplier</dt><dd>{{ batch.supplier }}</dd></div><div><dt>Status</dt><dd>{% badge batch.status_label %}</dd></div></div>

@@ -1,0 +1,4 @@
+DATE_FORMAT = "j M Y"
+DATETIME_FORMAT = "j M Y, g:i A"
+SHORT_DATE_FORMAT = "j M Y"
+TIME_FORMAT = "g:i A"

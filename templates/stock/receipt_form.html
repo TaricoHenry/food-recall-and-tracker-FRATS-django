@@ -1,0 +1,5 @@
+{% extends "form.html" %}
+{% block fields %}<div class="grid">{% for field in form %}
+{% if field.name == 'product' %}<div class="field{% if field.errors %} bad{% endif %}"><label for="id_product">Product</label><select name="product" id="id_product" hx-get="{% url 'product_unit' %}" hx-target="#unit" hx-trigger="change">{% for v, l in field.field.choices %}<option value="{{ v }}" {% if field.value|stringformat:"s" == v|stringformat:"s" %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>{% for e in field.errors %}<small class="problem">{{ e }}</small>{% endfor %}</div>
+{% elif field.name == 'unit' %}<div class="field{% if field.errors %} bad{% endif %}"><label for="id_unit">Unit</label><div id="unit">{{ field }}<small class="help">{{ field.help_text }}</small></div>{% for e in field.errors %}<small class="problem">{{ e }}</small>{% endfor %}</div>
+{% else %}{% include "parts/field.html" %}{% endif %}{% endfor %}</div>{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block actions %}<a class="button quiet" href="{{ order.get_absolute_url }}">Open the order</a>{% endblock %}
+{% block content %}
+{% if missing %}<div class="note error"><p><b>This trace is incomplete.</b></p>{% for m in missing %}<p>{{ m }}</p>{% endfor %}</div>{% endif %}
+<div class="card"><dl class="facts"><div><dt>Customer</dt><dd><a href="{{ order.customer.get_absolute_url }}">{{ order.customer }}</a></dd></div><div><dt>Status</dt><dd>{% badge order.get_status_display %}</dd></div></dl></div>
+<div class="card scroll"><h2>Batches sent on this order</h2><table id="sources"><thead><tr><th>Sent</th><th>Product</th><th class="n">Quantity</th><th>Batch</th><th>Batch status</th><th>Supplier</th><th>Deliveries</th><th></th></tr></thead><tbody>
+{% for a in sent %}<tr><td class="nowrap">{{ a.dispatch.dispatched_at }}<div class="dim">{{ a.dispatch }}, from {{ a.location }}</div></td><td>{{ a.batch.product }}</td><td class="n">{{ a.quantity|qty }}</td><td><a href="{{ a.batch.get_absolute_url }}">{{ a.batch }}</a></td><td>{% badge a.batch.status_label %}</td><td>{{ a.batch.supplier }}</td><td>{% for r in a.batch.receipts.all %}<div><a href="{{ r.get_absolute_url }}">{{ r.delivery_reference }}</a>, {{ r.received_on }}, {{ r.location }}</div>{% empty %}None recorded{% endfor %}</td><td><a href="{% url 'batch_trace' a.batch_id %}">Trace this batch</a></td></tr>
+{% empty %}<tr><td colspan="8" class="empty">Nothing has been sent on this order.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

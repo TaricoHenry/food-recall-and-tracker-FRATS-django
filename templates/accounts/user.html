@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block actions %}{% can 'users.manage' as manage %}{% if manage %}<a class="button" href="{% url 'user_edit' person.pk %}">Edit user</a>{% endif %}{% endblock %}
+{% block content %}{% can 'users.manage' as manage %}
+<div class="card"><dl class="facts"><div><dt>User name</dt><dd>{{ person.username }}</dd></div><div><dt>Role</dt><dd>{{ person.get_role_display }}</dd></div><div><dt>Locations</dt><dd>{{ person.locations.all|join:", "|default:"Every location" }}</dd></div><div><dt>Status</dt><dd>{% if person.is_locked %}{% badge "Locked" %} until {{ person.locked_until|time:"g:i A" }}{% elif person.is_active %}{% badge "Active" %}{% else %}{% badge "Inactive" %}{% endif %}</dd></div></dl>
+<div class="buttons">{% if not can_edit_records or granted_records %}<form method="post" action="{% url 'user_grant' person.pk %}">{% csrf_token %}<button class="button quiet">{% if granted_records %}Stop this user editing records{% else %}Let this user edit records{% endif %}</button></form>{% endif %}
+{% if person.is_locked and manage %}<form method="post" action="{% url 'user_unlock' person.pk %}">{% csrf_token %}<button class="button quiet">Unlock account</button></form>{% endif %}</div></div>
+<div class="card"><h2>What this user can do</h2><ul class="columns">{% for a in allowed %}<li>{{ a|capfirst }}</li>{% endfor %}{% for a in extra %}<li>{{ a|capfirst }} <i>(granted)</i></li>{% endfor %}</ul></div>{% endblock %}

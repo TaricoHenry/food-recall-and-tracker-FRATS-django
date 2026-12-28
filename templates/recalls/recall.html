@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block actions %}{% can 'recalls.decide' as decide %}{% can 'recalls.reverse' as reverse %}{% can 'trace.view' as trace %}{% can 'reports.recall' as report %}
+{% if undecided and decide %}<a class="button" href="{% url 'recall_decide' case.pk %}">Decide</a>{% endif %}
+{% if trace %}<a class="button quiet" href="{% url 'batch_trace' case.batch_id %}">Trace the batch</a>{% endif %}
+{% if report %}<form method="post" action="{% url 'report_generate' case.batch_id %}">{% csrf_token %}{% token %}<button class="button quiet">Generate recall report</button></form>{% endif %}
+{% if case.status == 'confirmed' and reverse %}<a class="button quiet danger-text" href="{% url 'recall_reverse' case.pk %}">Reverse recall</a>{% endif %}{% endblock %}
+{% block content %}
+{% if case.failed_holds %}<div class="note error"><p><b>Pending attention.</b> The hold couldn't be applied at every location. Dispatch of this batch is blocked everywhere in the meantime.</p><form method="post" action="{% url 'recall_retry' case.pk %}">{% csrf_token %}{% token %}<button class="button danger">Try the hold again</button></form></div>
+{% elif undecided %}<p class="note warning">This batch is on hold at every location until a manager decides.</p>{% endif %}
+<div class="card">{% include "parts/batch_line.html" with batch=case.batch %}</div>
+<div class="card"><dl class="facts"><div><dt>Case status</dt><dd>{% badge case.get_status_display %}</dd></div><div><dt>Location of occurrence</dt><dd>{{ case.location }}</dd></div><div><dt>Raised by</dt><dd>{{ case.raised_by }}, {{ case.raised_at }}</dd></div><div><dt>Reason</dt><dd>{{ case.reason|linebreaksbr }}</dd></div></dl></div>
+<div class="card scroll"><h2>Decisions</h2><table><thead><tr><th>When</th><th>Decision</th><th>Reason</th><th>Evidence</th><th>By</th></tr></thead><tbody>{% for d in decisions %}<tr><td class="nowrap">{{ d.decided_at }}</td><td>{{ d.get_action_display }}</td><td class="wrap">{{ d.reason }}</td><td class="wrap">{{ d.evidence }}</td><td>{{ d.decided_by }}</td></tr>{% empty %}<tr><td colspan="5" class="empty">Not decided yet.</td></tr>{% endfor %}</tbody></table></div>
+<div class="two"><div class="card scroll"><h2>Hold when raised</h2><table><thead><tr><th>Location</th><th class="n">Quantity</th><th>Hold</th></tr></thead><tbody>{% for h in holds %}<tr><td>{{ h.location }}</td><td class="n">{{ h.quantity|qty }}</td><td>{% if h.applied %}Applied{% else %}{% badge "Pending attention" %}{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<div class="card scroll"><h2>Stock now</h2><table><thead><tr><th>Location</th><th class="n">On hand</th><th class="n">Available</th><th>Status</th></tr></thead><tbody>{% for b in balances %}<tr><td>{{ b.location }}</td><td class="n">{{ b.on_hand|qty }}</td><td class="n">{{ b.available|qty }}</td><td>{% badge b.status_label %}</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card"><h2>Movement history</h2>{% include "parts/movements.html" %}</div>{% endblock %}
